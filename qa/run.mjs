@@ -1,4 +1,4 @@
-// 税の期限の検査。問題の作り方（21種類×3000問：選び肢・答えは1つ・答えと系統が条文の表どおり・出典がある）・
+// 税の期限の検査。問題の作り方（26種類×3000問：選び肢・答えは1つ・答えと系統が条文の表どおり・出典がある）・
 // 今日の5問と上級の組み方（3年分）・とことんの並び（何百回作って1回の中で重ならない）・通しで遊ぶ・まちがい・ヒント・続きから・
 // 上級・練習・とことん・税の帳・実績・カレンダー・あとから・文字の大きさ・言い方（公式の情報の代わりにしない）・スマホ幅・PWA・引き継ぎ・見やすさを確かめる。
 // 使い方: node qa/run.mjs   失敗があれば終了コード 1。結果は qa-report/report.md。
@@ -32,6 +32,7 @@ const PIN = "jiko:0:5.4"; // 第1回の1問目（変わったら過去の日の�
   }
   check("上級：2026-12-24 から365日で、前の日の上級と同じ種類が 20% 以下（前の2日に出た種類を後回し）", rep / n <= 0.2, `${(rep / n * 100).toFixed(1)}%`);
   check("上級：3問とも種類がちがい、今日のむずかしいとも別（365日）", shape);
+  check("上級：種類を足した（12-23 までは6・12-24 から11。足した5つは e-Gov の条文）・12-23 の上級は作ったときのまま", G.kindsOf(2, "2026-12-23").length === 6 && G.kindsOf(2, "2026-12-24").length === 11 && G.hardTags("2026-12-23").join(" ") === "hojin-encho|2026-12-23:h0 ennou|2026-12-23:h1 kosei-hojin|2026-12-23:h2", G.hardTags("2026-12-23").join(" "));
   check("上級：過去の日（2026-12-01〜12-23）は直す前の選び方のまま（過去の日の問題を変えない）", Array.from({ length: 23 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`).every((d) => KS(d).join() === oldRule(d).join()));
 }
 // ---- 1. 問題の作り方（ブラウザを使わない）----
@@ -44,7 +45,9 @@ const TB = {
   "kosei-hanketsu": ["2か月", "naosu", "国税通則法 第23条"], "sozoku-kosei": ["4か月", "naosu", "相続税法 第32条"], fufuku: ["3か月", "naosu", "国税通則法 第77条"],
   "fufuku-ato": ["1か月", "naosu", "国税通則法 第77条"], "fufuku-kyakkan": ["1年", "naosu", "国税通則法 第77条"], "kosei-kigen": ["5年", "naosu", "国税通則法 第70条"],
   itsuwari: ["7年", "naosu", "国税通則法 第70条"], junsonshitsu: ["3年", "kurikoshi", "所得税法 第70条"], kesson: ["10年", "kurikoshi", "法人税法 第57条"],
-  "zoyo-kasan": ["7年", "kurikoshi", "相続税法 第19条"], jiko: ["5年", "kurikoshi", "国税通則法 第72条"], ennou: ["5年", "kurikoshi", "相続税法 第38条"],
+  "zoyo-kasan": ["7年", "kurikoshi", "相続税法 第19条"],
+  "kyuyo-jimusho": ["1か月", "shinkoku", "所得税法 第230条"], aitsugi: ["10年", "kurikoshi", "相続税法 第20条"], haigusha: ["3年", "kurikoshi", "相続税法 第19条の2"],
+  "nozei-yuyo": ["1年", "kurikoshi", "国税通則法 第46条"], "saigai-yuyo": ["2か月", "kurikoshi", "国税通則法 第46条"], jiko: ["5年", "kurikoshi", "国税通則法 第72条"], ennou: ["5年", "kurikoshi", "相続税法 第38条"],
 };
 // 期間の並び（短い順）
 const ORDER = ["1か月", "2か月", "3か月", "4か月", "10か月", "1年", "3年", "5年", "7年", "10年"];
@@ -82,7 +85,7 @@ const NEVER = {};
   check(`問題：${G.KINDS.length}種類×${N}問で、選び肢（やさしい3・ほか4）・答えは1つ・答えと系統が資料の表どおり・出典がある`.replace("答えと系統が資料", "答えと系統が条文"), Object.keys(bad).length === 0, JSON.stringify(bad));
   const total = Object.values(seen).reduce((a, s) => a + s.size, 0), few = G.KINDS.filter((k) => seen[k.id].size < 12).map((k) => `${k.id}:${seen[k.id].size}`);
   check("問題の数：全部で300通り以上・どの種類も12通り以上（好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 300 && few.length === 0, `${total}通り ${few.join(",")}`);
-  check("問題：種類は21（やさしい7・ふつう8・むずかしい6）・表の種類と同じ", G.KINDS.length === 21 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "7,8,6" && Object.keys(TB).length === 21);
+  check("問題：種類は26（やさしい7・ふつう8・むずかしい11）・表の種類と同じ", G.KINDS.length === 26 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "7,8,11" && Object.keys(TB).length === 26);
   check("答えは7の期限とも出る・選び肢のもとの一覧（LEVELS）は短い順（画面の選び肢はわざと混ぜる）", ORDER.every((o) => G.KINDS.some((k) => k.ans === o)) && JSON.stringify(G.LEVELS) === JSON.stringify(ORDER));
   check("2段目は3つ（申告の期限／直す・不服／繰越し・さかのぼり）とも答えに出る", Object.keys(G.GROUPS).join() === "shinkoku,naosu,kurikoshi" && Object.keys(G.GROUPS).every((g) => G.KINDS.some((k) => k.grp === g)));
   check("罰則・お金の額は出さない（説明に入れない）", !G.KINDS.some((k) => /円|罰金|罰則|懲役|過料/.test(k.why + k.key + k.look)));
