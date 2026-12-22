@@ -19,6 +19,21 @@ const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) a
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 
 const PIN = "jiko:0:5.4"; // 第1回の1問目（変わったら過去の日の問題が変わった印）
+// ---- 上級が前の日の上級と同じ種類にならない（2026-12-24 から。直した決まりは先の日から入れ、過去の日は変えない。おもしろさの見直し）----
+{
+  const KS = (d) => G.hardTags(d).map((t) => t.split("|")[0]), day0 = Date.UTC(2026, 11, 24), dOf = (i) => new Date(day0 + i * 864e5).toISOString().slice(0, 10);
+  const oldRule = (d) => { const dh = G.dailyTags(d)[4].split("|")[0]; return G.pickN(G.rng(G.seedOf("hard:" + d)), G.kindsOf(2, d).filter((x) => x !== dh), 3); }; // 直す前の選び方
+  let rep = 0, n = 0, prev = null, shape = true;
+  for (let i = 0; i < 365; i++) {
+    const d = dOf(i), k = KS(d), dh = G.dailyTags(d)[4].split("|")[0];
+    if (k.length !== 3 || new Set(k).size !== 3 || k.includes(dh)) shape = false;
+    if (prev) for (const x of k) { n++; if (prev.includes(x)) rep++; }
+    prev = k;
+  }
+  check("上級：2026-12-24 から365日で、前の日の上級と同じ種類が 20% 以下（前の2日に出た種類を後回し）", rep / n <= 0.2, `${(rep / n * 100).toFixed(1)}%`);
+  check("上級：3問とも種類がちがい、今日のむずかしいとも別（365日）", shape);
+  check("上級：過去の日（2026-12-01〜12-23）は直す前の選び方のまま（過去の日の問題を変えない）", Array.from({ length: 23 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`).every((d) => KS(d).join() === oldRule(d).join()));
+}
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // 条文の表（ゲームとは別に書いた表。data.js の答えと2段目がこれと合うかを見る）
 // 出典：e-Gov 法令検索の国税通則法など5つ（2026-11-18 に読んだ）。種類 → [答えの期限, きまり（shinkoku 申告の期限・naosu 直す・不服・kurikoshi 繰越し・さかのぼり）, 説明に出す条]
